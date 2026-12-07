@@ -1,0 +1,10 @@
+# 大文件不入库（GDS、网表、SPEF、完整 RUN 目录都在本地 D:\芯片EDA\runs）
+*.gds
+*.def
+*.spef
+*.sdf
+runs/
+work/
+*.vhdx
+*.tar
+*.tar.gz

@@ -1,0 +1,66 @@
+# Sky130 RTL → GDS：四个设计的完整开源后端流程
+
+用开源工具链（OpenLane 1.1.1 + SkyWater sky130A）从 Verilog 一路做到可看版图的 GDS，包含时序收敛实验与门级仿真验证。全部在一台 Windows 笔记本上通过 WSL2 + Docker 完成。
+
+## 设计清单
+
+| 设计 | RTL 规模 | 综合单元 | Die 面积 | 关键路径 | 约束 | WNS |
+|---|---|---|---|---|---|---|
+| `counter` 8 位计数器 | 8 DFF | 28 | 2231 µm² | 0.92 ns | 10 ns | 0 |
+| `gcd` 8 位 GCD 状态机 | 16 DFF | 175 | 7692 µm² | 0.65 ns | 10 ns | 0 |
+| `counter_uart` 计数器 + UART TX（115200 8N1） | 20 DFF | 181 | 8240 µm² | 0.93 ns | 10 ns | 0 |
+| `counter_uart` @2 ns 压力测试 | 同上 | 181 | 8533 µm² | 5.42 ns（慢角） | 2 ns | **−3.42** |
+| `counter_uart_tick` v3 @3.6 ns 收敛 | 同上 | 181 | 8434 µm² | 3.60 ns | 3.6 ns | **−0.07（收敛）** |
+
+四个 100 MHz 设计均为 `flow completed`，DRC 0、LVS clean、天线 0。
+
+## 时序收敛：从 −3.42 ns 到收敛
+
+瓶颈是 `clk_cnt == 868−1` 的 16 位相等比较直接驱动 UART 状态机，压到 2 ns 后这条链在慢角要 5.42 ns。
+
+| 版本 | 改动 | 2 ns 下 WNS | 慢角关键路径 | 建议周期 |
+|---|---|---|---|---|
+| v1 | 16 位比较直驱状态机 | −3.42 ns | 5.42 ns | 5.42 ns / 184 MHz |
+| v2 | 高字节比较打拍 + 低字节比较 | −2.86 ns | 5.12 ns | 4.86 ns / 206 MHz |
+| v3 | `tick_r <= tick`，状态机只吃寄存器 | −1.60 ns | 3.60 ns | 3.60 ns / **278 MHz** |
+| v3 | 约束改成 3.6 ns | **−0.07 ns** | 3.60 ns | 收敛 |
+
+**结论**：500 MHz 在 sky130 慢角物理上不可达——时钟树 0.67 ns + CLK→Q 0.85 ns 已吃掉 1.5 ns，单个 `or4_4` 在 slew 退化下就要 1.1 ns。这个设计的可达频率约 278 MHz，是实测出来的，不是估的。
+
+## 门级仿真
+
+用 iVerilog 12 + sky130 功能模型，同一激励分别跑 RTL 与综合后网表，逐拍比较 `tx`：
+
+- 70,219 个时钟采样点（702 µs，8 帧 UART）
+- `diff` 零差异，解码出的字节序列完全一致
+
+脚本见 `sim/`。带 SDF 反标的时序门级仿真 iVerilog 跑不了（power-pin UDP 模型不支持），需 VCS/Questa。
+
+## 目录
+
+```
+rtl/       四个设计的 Verilog
+configs/   每个设计的 OpenLane config.tcl（CLOCK_PERIOD 等）
+sim/       门级仿真 tb.v 与运行脚本
+docs/      完整流程记录（含 STA 逐级延时分析）
+images/    版图截图（全貌 / 局部 / 单元特写）
+```
+
+GDS 与完整 RUN 目录（网表、SPEF、时序报告）体积大，未入库，本地在 `D:\芯片EDA\runs\`。
+
+## 复现
+
+```bash
+docker run --rm \
+  -v /path/to/pdk:/pdk \
+  -v /path/to/designs:/openlane1/designs \
+  -e PDK_ROOT=/pdk -e PDK=sky130A \
+  -w /openlane1 efabless/openlane:latest \
+  bash -lc "flow.tcl -design counter -overwrite"
+```
+
+设计目录里放 `config.tcl`（顶层名、时钟端口、时钟周期）和 `src/*.v` 即可。产物在 `runs/RUN_*/`：`results/final/gds/*.gds` 是版图，`reports/metrics.csv` 是全部量化指标。
+
+## 环境
+
+WSL2（Ubuntu 24.04）+ Docker 29.10.1 + OpenLane 1.1.1（Yosys 0.38 / OpenROAD / Magic / Netgen / KLayout）+ sky130A PDK（commit `bdc9412b…`，与 OpenLane 版本匹配）。PDK 版本与镜像不匹配时流程会直接退出，这是最容易踩的坑。
