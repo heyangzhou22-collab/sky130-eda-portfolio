@@ -1,10 +1,14 @@
-# 大文件不入库（GDS、网表、SPEF、完整 RUN 目录都在本地 D:\芯片EDA\runs）
-*.gds
+# 入库：runs/<design>/reports/metrics.csv 与 runs/<design>/results/final/gds/*.gds
+# 其余中间产物（tmp/logs/中间网表）只留在本地 D:\芯片EDA\runs
 *.def
+*.lef
 *.spef
 *.sdf
-runs/
-work/
+*.mag
+*.oas
+*.gds.gz
 *.vhdx
 *.tar
 *.tar.gz
+*.zip
+work/

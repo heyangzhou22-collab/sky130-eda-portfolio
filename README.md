@@ -44,9 +44,12 @@ configs/   每个设计的 OpenLane config.tcl（CLOCK_PERIOD 等）
 sim/       门级仿真 tb.v 与运行脚本
 docs/      完整流程记录（含 STA 逐级延时分析）
 images/    版图截图（全貌 / 局部 / 单元特写）
+runs/      每个设计的 metrics.csv 与最终 GDS
 ```
 
-GDS 与完整 RUN 目录（网表、SPEF、时序报告）体积大，未入库，本地在 `D:\芯片EDA\runs\`。
+`runs/` 里入库了两样可核对的东西：`reports/metrics.csv`（每个约 2 KB，上面所有表格数字的来源）和 `results/final/gds/*.gds`（KLayout 直接打开就能复现版图）。网表、SPEF、完整签核报告体积大，留在本地 `D:\芯片EDA\runs\`。
+
+完整流程记录（含 STA 逐级延时分析、环境重装要点）见 [docs/流程说明.md](docs/流程说明.md)。
 
 ## 复现
 
@@ -93,4 +96,9 @@ WSL2（Ubuntu 24.04）+ Docker 29.10.1 + OpenLane 1.1.1（Yosys 0.38 / OpenROAD 
 Apache License 2.0，见 `LICENSE` 与 `NOTICE`。之所以选 Apache-2.0 而不是 MIT：sky130 PDK、OpenLane、OpenROAD 全套工具链都是 Apache-2.0，许可证保持一致最省事；另外它带显式专利授权条款，硬件/EDA 场景比 MIT 更稳妥。
 
 > 注意：仓库里的 RTL、配置、脚本、截图版权归作者；用到的 sky130 标准单元库和工具链版权归各自项目（同为 Apache-2.0）。如果以后要把这套东西写进论文或专利，许可证不影响署名权，但发表前建议和导师确认是否需要换更严格的条款。
+
+## 相关仓库
+
+- [stm32-imu-attitude](https://github.com/heyangzhou22-collab/stm32-imu-attitude) — STM32F103 + MPU6050 六轴采集与姿态解算，裸机 C，含硬件实拍与毫秒级时间同步
+
 
