@@ -1,0 +1,9 @@
+Sky130 RTL-to-GDS Portfolio
+Copyright 2026 周鹤洋 (Zhou Heyang)
+
+This product includes RTL designs, flow configurations, simulation scripts and
+layout renderings produced with the open-source OpenLane flow and the
+SkyWater sky130A PDK. See docs/ and README.md for details.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE). You may not use
+this work except in compliance with the License.

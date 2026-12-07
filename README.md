@@ -64,3 +64,33 @@ docker run --rm \
 ## 环境
 
 WSL2（Ubuntu 24.04）+ Docker 29.10.1 + OpenLane 1.1.1（Yosys 0.38 / OpenROAD / Magic / Netgen / KLayout）+ sky130A PDK（commit `bdc9412b…`，与 OpenLane 版本匹配）。PDK 版本与镜像不匹配时流程会直接退出，这是最容易踩的坑。
+
+## 版图
+
+三块设计各一张全貌（met5 电源干线 + met4 电源条 + met2 信号布线，青色是 IO pin）：
+
+**counter** — 2231 µm²，134 个单元
+
+![counter full](images/counter_full.png)
+
+**gcd** — 7692 µm²，684 个单元
+
+![gcd full](images/gcd_full.png)
+
+**counter_uart** — 8240 µm²，689 个单元，右下能看到 UART 状态机多出来的布线密集区
+
+![counter_uart full](images/counter_uart_full.png)
+
+局部与单元特写（单个反相器/触发器的物理形状：绿色 diff、蓝色 nwell、红色 poly 栅）：
+
+| counter | gcd | counter_uart |
+|---|---|---|
+| ![zoom](images/counter_zoom.png) | ![zoom](images/gcd_zoom.png) | ![zoom](images/counter_uart_zoom.png) |
+| ![cell](images/counter_cell.png) | ![cell](images/gcd_cell.png) | ![cell](images/counter_uart_cell.png) |
+
+## 许可
+
+Apache License 2.0，见 `LICENSE` 与 `NOTICE`。之所以选 Apache-2.0 而不是 MIT：sky130 PDK、OpenLane、OpenROAD 全套工具链都是 Apache-2.0，许可证保持一致最省事；另外它带显式专利授权条款，硬件/EDA 场景比 MIT 更稳妥。
+
+> 注意：仓库里的 RTL、配置、脚本、截图版权归作者；用到的 sky130 标准单元库和工具链版权归各自项目（同为 Apache-2.0）。如果以后要把这套东西写进论文或专利，许可证不影响署名权，但发表前建议和导师确认是否需要换更严格的条款。
+
